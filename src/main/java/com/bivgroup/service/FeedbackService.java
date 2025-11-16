@@ -6,6 +6,7 @@ import com.bivgroup.model.FeedbackDto;
 import com.bivgroup.repository.FeedbackRepository;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -25,27 +26,10 @@ public class FeedbackService {
     @Autowired
     private FeedbackMapper feedbackMapper;
 
-//    @Value("${admin.email:admin@company.com}")
-    private String adminEmail = "admin@company.com";
+    @Value("${admin.email:admin@company.com}")
+    private String adminEmail;
 
     public String processFeedback(FeedbackDto feedbackDto) {
-
-        if (feedbackDto.getUserEmail() == null || feedbackDto.getUserEmail().isEmpty()) {
-            return "ERROR: Email is required";
-        }
-
-        if (!feedbackDto.getUserEmail().contains("@")) {
-            return "ERROR: Invalid email format";
-        }
-
-        if (feedbackDto.getMessage() == null || feedbackDto.getMessage().trim().isEmpty()) {
-            return "ERROR: Message is required";
-        }
-
-        if (feedbackDto.getMessage().length() > 1000) {
-            return "ERROR: Message too long";
-        }
-
         Feedback feedback = feedbackMapper.createNewFeedbackFromDto(feedbackDto);
         Feedback savedFeedback = feedbackRepository.save(feedback);
 
