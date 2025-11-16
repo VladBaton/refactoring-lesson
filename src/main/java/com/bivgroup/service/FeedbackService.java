@@ -1,15 +1,15 @@
 package com.bivgroup.service;
 
-import com.bivgroup.model.*;
+import com.bivgroup.mapper.FeedbackMapper;
+import com.bivgroup.model.Feedback;
+import com.bivgroup.model.FeedbackDto;
 import com.bivgroup.repository.FeedbackRepository;
 import jakarta.mail.internet.MimeMessage;
-import lombok.Value;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mail.javamail.*;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +21,9 @@ public class FeedbackService {
 
     @Autowired
     private JavaMailSender mailSender;
+
+    @Autowired
+    private FeedbackMapper feedbackMapper;
 
 //    @Value("${admin.email:admin@company.com}")
     private String adminEmail = "admin@company.com";
@@ -43,16 +46,7 @@ public class FeedbackService {
             return "ERROR: Message too long";
         }
 
-        Feedback feedback = new Feedback();
-        feedback.setUserEmail(feedbackDto.getUserEmail());
-        feedback.setMessage(feedbackDto.getMessage());
-        feedback.setCategory(feedbackDto.getCategory() != null ? feedbackDto.getCategory() : "general");
-        feedback.setRating(feedbackDto.getRating());
-        feedback.setUrgent(feedbackDto.getUrgent() != null ? feedbackDto.getUrgent() : false);
-        feedback.setCreatedAt(LocalDateTime.now());
-        feedback.setStatus("NEW");
-
-
+        Feedback feedback = feedbackMapper.createNewFeedbackFromDto(feedbackDto);
         Feedback savedFeedback = feedbackRepository.save(feedback);
 
         // Отправка email
@@ -95,35 +89,16 @@ public class FeedbackService {
     }
 
     public List<FeedbackDto> getAllFeedbacks() {
-        List<Feedback> feedbacks = feedbackRepository.findAll();
-        List<FeedbackDto> result = new ArrayList<>();
-
-        for (Feedback feedback : feedbacks) {
-            FeedbackDto dto = new FeedbackDto();
-            dto.setUserEmail(feedback.getUserEmail());
-            dto.setMessage(feedback.getMessage());
-            dto.setCategory(feedback.getCategory());
-            dto.setRating(feedback.getRating());
-            dto.setUrgent(feedback.getUrgent());
-            result.add(dto);
-        }
-
-        return result;
+        return feedbackRepository.findAll()
+                .stream()
+                .map(feedback -> feedbackMapper.toFeedbackDto(feedback))
+                .toList();
     }
 
     public FeedbackDto getFeedbackById(Long id) {
-        Optional<Feedback> feedbackOpt = feedbackRepository.findById(id);
-        if (feedbackOpt.isPresent()) {
-            Feedback feedback = feedbackOpt.get();
-            FeedbackDto dto = new FeedbackDto();
-            dto.setUserEmail(feedback.getUserEmail());
-            dto.setMessage(feedback.getMessage());
-            dto.setCategory(feedback.getCategory());
-            dto.setRating(feedback.getRating());
-            dto.setUrgent(feedback.getUrgent());
-            return dto;
-        }
-        return null;
+        return feedbackRepository.findById(id)
+                .map(feedback -> feedbackMapper.toFeedbackDto(feedback))
+                .orElse(null);
     }
 
     public String updateFeedbackStatus(Long id, String status) {
