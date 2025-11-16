@@ -5,6 +5,8 @@ import com.bivgroup.model.Feedback;
 import com.bivgroup.model.FeedbackDto;
 import com.bivgroup.repository.FeedbackRepository;
 import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -17,14 +19,20 @@ import java.util.Optional;
 @Service
 public class FeedbackService {
 
-    @Autowired
-    private FeedbackRepository feedbackRepository;
+    private final FeedbackRepository feedbackRepository;
+    private final JavaMailSender mailSender;
+    private final FeedbackMapper feedbackMapper;
+
+    private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     @Autowired
-    private JavaMailSender mailSender;
-
-    @Autowired
-    private FeedbackMapper feedbackMapper;
+    public FeedbackService(FeedbackRepository feedbackRepository,
+                           JavaMailSender javaMailSender,
+                           FeedbackMapper feedbackMapper) {
+        this.feedbackRepository = feedbackRepository;
+        this.mailSender = javaMailSender;
+        this.feedbackMapper = feedbackMapper;
+    }
 
     @Value("${admin.email:admin@company.com}")
     private String adminEmail;
@@ -50,7 +58,7 @@ public class FeedbackService {
                 helper.setText(emailContent, true);
                 mailSender.send(message);
             } catch (Exception e) {
-                System.out.println("Failed to send email: " + e.getMessage());
+                logger.error("Failed to send email: {}", e.getMessage());
             }
         }
 
@@ -65,7 +73,7 @@ public class FeedbackService {
                 thankYouHelper.setText("We appreciate your 5-star rating!", true);
                 mailSender.send(thankYouMessage);
             } catch (Exception e) {
-                System.out.println("Failed to send thank you email: " + e.getMessage());
+                logger.error("Failed to send thank you email: {}", e.getMessage());
             }
         }
 
@@ -75,13 +83,13 @@ public class FeedbackService {
     public List<FeedbackDto> getAllFeedbacks() {
         return feedbackRepository.findAll()
                 .stream()
-                .map(feedback -> feedbackMapper.toFeedbackDto(feedback))
+                .map(feedbackMapper::toFeedbackDto)
                 .toList();
     }
 
     public FeedbackDto getFeedbackById(Long id) {
         return feedbackRepository.findById(id)
-                .map(feedback -> feedbackMapper.toFeedbackDto(feedback))
+                .map(feedbackMapper::toFeedbackDto)
                 .orElse(null);
     }
 

@@ -14,8 +14,12 @@ import java.util.Map;
 @RequestMapping("/api/feedback")
 public class FeedbackController {
 
+    private final FeedbackService feedbackService;
+
     @Autowired
-    private FeedbackService feedbackService;
+    public FeedbackController(FeedbackService feedbackService) {
+        this.feedbackService = feedbackService;
+    }
 
     @PostMapping
     public ResponseEntity<String> createFeedback(@RequestBody @Valid FeedbackDto feedbackDto) {
